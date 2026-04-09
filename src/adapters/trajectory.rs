@@ -75,6 +75,20 @@ pub struct ScenarioTurn {
     pub assertions: TurnAssertions,
 }
 
+/// Numeric response assertion — checks that the response contains a number
+/// close to the expected value within a tolerance ratio.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct NumericAssertion {
+    pub expected: f64,
+    /// Tolerance as a ratio (0.05 = 5%). Default: 0.05.
+    #[serde(default = "default_numeric_tolerance")]
+    pub tolerance: f64,
+}
+
+fn default_numeric_tolerance() -> f64 {
+    0.05
+}
+
 /// Multi-criterion assertions for a single turn.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TurnAssertions {
@@ -90,6 +104,8 @@ pub struct TurnAssertions {
     pub response_matches: Option<String>,
     #[serde(default)]
     pub max_tool_calls: Option<usize>,
+    #[serde(default)]
+    pub numeric_response: Option<NumericAssertion>,
 }
 
 impl TurnAssertions {
@@ -173,6 +189,24 @@ impl TurnAssertions {
             }
         }
 
+        // numeric_response
+        if let Some(ref numeric) = self.numeric_response {
+            total += 1;
+            let score = crate::scoring::numeric_match(
+                numeric.expected,
+                numeric.tolerance,
+                &submission.response,
+            );
+            if score.value >= 1.0 {
+                passed += 1;
+            } else {
+                failures.push(format!(
+                    "numeric_response: {}",
+                    score.details.unwrap_or_else(|| "mismatch".to_string())
+                ));
+            }
+        }
+
         if total == 0 {
             return (1.0, failures);
         }
@@ -205,7 +239,7 @@ impl TrajectorySuite {
             .map(|wp| load_identity_files(&wp))
             .unwrap_or_default();
         if !identity_files.is_empty() {
-            tracing::info!(
+            tracing::debug!(
                 "Loaded {} identity files from workspace: {:?}",
                 identity_files.len(),
                 identity_files.keys().collect::<Vec<_>>()

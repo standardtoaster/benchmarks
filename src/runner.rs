@@ -467,6 +467,32 @@ async fn run_task_isolated(params: TaskRunParams<'_>) -> TaskResult {
         }
     };
 
+    // Register memory tools when a workspace is available
+    if let Some(ref ws) = workspace {
+        tools.register_memory_tools(Arc::clone(ws));
+    }
+
+    // Apply tool restriction from scenario setup (if specified).
+    // Must run after all tools (builtins + memory) are registered.
+    let allowed_tools: Vec<String> = task
+        .metadata
+        .get("setup")
+        .and_then(|s| s.get("tools"))
+        .and_then(|t| serde_json::from_value::<Vec<String>>(t.clone()).ok())
+        .unwrap_or_default();
+    if !allowed_tools.is_empty() {
+        let all_names = tools.list().await;
+        for name in &all_names {
+            if !allowed_tools.contains(name) {
+                tools.unregister(name).await;
+            }
+        }
+        tracing::debug!(
+            "Tool restriction: {} tools available (from {} registered)",
+            tools.count(), all_names.len()
+        );
+    }
+
     let deps = AgentDeps {
         store: None,
         llm: instrumented.clone() as Arc<dyn LlmProvider>,
@@ -630,7 +656,15 @@ async fn create_seeded_workspace(
         .and_then(|i| serde_json::from_value(i.clone()).ok())
         .unwrap_or_default();
 
-    if identity.is_empty() {
+    let documents: std::collections::HashMap<String, String> = task
+        .metadata
+        .get("setup")
+        .and_then(|s| s.get("workspace"))
+        .and_then(|w| w.get("documents"))
+        .and_then(|d| serde_json::from_value(d.clone()).ok())
+        .unwrap_or_default();
+
+    if identity.is_empty() && documents.is_empty() {
         return Ok(None);
     }
 
@@ -653,6 +687,13 @@ async fn create_seeded_workspace(
             .write(filename, content)
             .await
             .map_err(|e| BenchError::Config(format!("failed to write {filename}: {e}")))?;
+    }
+
+    for (path, content) in &documents {
+        workspace
+            .write(path, content)
+            .await
+            .map_err(|e| BenchError::Config(format!("failed to seed document {path}: {e}")))?;
     }
 
     tracing::debug!(
