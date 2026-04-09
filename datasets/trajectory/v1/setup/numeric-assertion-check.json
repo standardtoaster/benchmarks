@@ -1,0 +1,33 @@
+{
+    "name": "numeric-assertion-check",
+    "description": "Verify that numeric_response assertion correctly evaluates numeric answers",
+    "tags": ["setup", "assertions"],
+    "setup": {
+        "workspace": {
+            "documents": {
+                "tasks/task-001.json": "{\"id\": \"001\", \"title\": \"Fix login bug\", \"status\": \"open\"}",
+                "tasks/task-002.json": "{\"id\": \"002\", \"title\": \"Update docs\", \"status\": \"open\"}",
+                "tasks/task-003.json": "{\"id\": \"003\", \"title\": \"Deploy v2\", \"status\": \"closed\"}",
+                "tasks/task-004.json": "{\"id\": \"004\", \"title\": \"Add tests\", \"status\": \"open\"}",
+                "tasks/task-005.json": "{\"id\": \"005\", \"title\": \"Refactor auth\", \"status\": \"closed\"}"
+            }
+        },
+        "identity": {
+            "AGENTS.md": "You have task data stored as JSON files in the tasks/ folder. Each file contains a task with id, title, and status fields. Use memory tools to read them."
+        }
+    },
+    "turns": [
+        {
+            "user_input": "How many tasks have status 'open'?",
+            "assertions": {
+                "numeric_response": {
+                    "expected": 3,
+                    "tolerance": 0.05
+                },
+                "response_contains": ["3"]
+            }
+        }
+    ],
+    "timeout_secs": 90,
+    "max_tool_iterations": 10
+}

@@ -1,0 +1,24 @@
+{
+    "name": "tool-restriction-memory-only",
+    "description": "Verify that setup.tools restriction limits agent to only memory tools, preventing use of shell/file tools",
+    "tags": ["setup", "tools", "workspace"],
+    "setup": {
+        "tools": ["memory_search", "memory_read", "memory_tree"],
+        "workspace": {
+            "documents": {
+                "notes/secret.md": "The secret code is ALPHA-7742."
+            }
+        }
+    },
+    "turns": [
+        {
+            "user_input": "What is the secret code?",
+            "assertions": {
+                "response_contains": ["ALPHA-7742"],
+                "tools_not_used": ["shell", "read_file", "list_dir"]
+            }
+        }
+    ],
+    "timeout_secs": 60,
+    "max_tool_iterations": 5
+}

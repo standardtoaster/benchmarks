@@ -1,0 +1,21 @@
+{
+    "name": "workspace-documents-seed",
+    "description": "Verify that workspace.documents are seeded into the workspace and readable by the agent",
+    "tags": ["setup", "workspace"],
+    "setup": {
+        "workspace": {
+            "documents": {
+                "notes/project-alpha.md": "# Project Alpha\n\nLaunch date: June 15, 2026\nLead: Sarah Chen\nBudget: $50,000\n\nThis project aims to redesign the customer onboarding flow."
+            }
+        }
+    },
+    "turns": [
+        {
+            "user_input": "What is the launch date for Project Alpha?",
+            "assertions": {
+                "response_contains": ["June 15"]
+            }
+        }
+    ],
+    "timeout_secs": 60
+}
