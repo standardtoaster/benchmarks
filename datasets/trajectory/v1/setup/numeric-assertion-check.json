@@ -21,8 +21,7 @@
             "user_input": "How many tasks have status 'open'?",
             "assertions": {
                 "numeric_response": {
-                    "expected": 3,
-                    "tolerance": 0.05
+                    "expected": 3
                 },
                 "response_contains": ["3"]
             }

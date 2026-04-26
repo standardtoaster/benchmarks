@@ -76,17 +76,10 @@ pub struct ScenarioTurn {
 }
 
 /// Numeric response assertion — checks that the response contains a number
-/// close to the expected value within a tolerance ratio.
+/// equal to the expected value (exact match, int or float).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct NumericAssertion {
     pub expected: f64,
-    /// Tolerance as a ratio (0.05 = 5%). Default: 0.05.
-    #[serde(default = "default_numeric_tolerance")]
-    pub tolerance: f64,
-}
-
-fn default_numeric_tolerance() -> f64 {
-    0.05
 }
 
 /// Multi-criterion assertions for a single turn.
@@ -192,11 +185,7 @@ impl TurnAssertions {
         // numeric_response
         if let Some(ref numeric) = self.numeric_response {
             total += 1;
-            let score = crate::scoring::numeric_match(
-                numeric.expected,
-                numeric.tolerance,
-                &submission.response,
-            );
+            let score = crate::scoring::numeric_match(numeric.expected, &submission.response);
             if score.value >= 1.0 {
                 passed += 1;
             } else {
