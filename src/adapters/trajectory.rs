@@ -241,6 +241,10 @@ impl TrajectorySuite {
     }
 
     /// Recursively find all .json files under a directory.
+    ///
+    /// Files and directories whose name starts with `_` or `.` are skipped, so a
+    /// dataset directory can hold companion files (e.g. `_fixtures.json`,
+    /// `_README.json`) without the suite trying to parse them as scenarios.
     fn find_json_files(dir: &Path) -> Result<Vec<PathBuf>, BenchError> {
         let mut files = Vec::new();
         if dir.is_file() {
@@ -256,6 +260,13 @@ impl TrajectorySuite {
         for entry in std::fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
+            let skip = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with('_') || n.starts_with('.'));
+            if skip {
+                continue;
+            }
             if path.is_dir() {
                 files.extend(Self::find_json_files(&path)?);
             } else if path.extension().is_some_and(|ext| ext == "json") {
